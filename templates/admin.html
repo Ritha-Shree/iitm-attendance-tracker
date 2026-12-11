@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instructor &amp; Projector Dashboard</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; padding: 24px; }
+    .container { max-width: 820px; margin: 0 auto; display: grid; gap: 20px; }
+    .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; color: #0f172a; }
+    h2 { margin: 0 0 14px; font-size: 1.15rem; color: #334155; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="date"], input[type="file"] {
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem;
+    }
+    button {
+      padding: 10px 18px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 0.95rem; transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-secondary { background: #475569; color: #fff; text-decoration: none; display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 600; }
+    .btn-logout { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; text-decoration: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
+    .btn-logout:hover { background: #fecaca; }
+    .projector-box {
+      text-align: center; background: #0f172a; color: #fff; padding: 32px 20px; border-radius: 12px;
+    }
+    .live-code { font-size: 4.5rem; font-weight: 800; letter-spacing: 10px; color: #38bdf8; margin: 12px 0; font-family: monospace; }
+    .timer { font-size: 1.1rem; color: #cbd5e1; }
+    .status-msg { margin-top: 10px; font-weight: 600; color: #16a34a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card header-row">
+      <div>
+        <h1>IITM Attendance Tracker — Instructor Panel</h1>
+        <p style="margin:0; color:#64748b;">Recreational Course: Web &amp; Mobile Application Development</p>
+      </div>
+      <a href="/admin/logout" class="btn-logout">Sign Out</a>
+    </div>
+
+    <!-- 1. LIVE PROJECTOR CODE -->
+    <div class="projector-box">
+      <div id="sessionLabel" style="font-size:1.1rem; color:#94a3b8;">Checking active session...</div>
+      <div id="liveCode" class="live-code">------</div>
+      <div id="timerText" class="timer">Start a class session below to project code</div>
+    </div>
+
+    <!-- 2. START / STOP CLASS SESSION -->
+    <div class="card">
+      <h2>1. Manage Class Session</h2>
+      <div class="row">
+        <input type="text" id="classNumber" placeholder="e.g., Class 1" value="Class 1" />
+        <input type="date" id="sessionDate" />
+        <button class="btn-success" onclick="startSession()">Start Live Session</button>
+        <button class="btn-danger" onclick="stopSession()">Close Session</button>
+      </div>
+      <div id="sessionStatus" class="status-msg"></div>
+      <div id="exportWrap" style="margin-top:14px; display:none;">
+        <a id="exportLink" class="btn-secondary" href="#" download="attendance.csv">Download Attendance CSV</a>
+      </div>
+    </div>
+
+    <!-- 3. UPLOAD STUDENT ROSTER -->
+    <div class="card">
+      <h2>2. Upload Student Roster (CSV)</h2>
+      <div class="row">
+        <input type="file" id="csvFile" accept=".csv" />
+        <button class="btn-primary" onclick="uploadRoster()">Upload CSV</button>
+      </div>
+      <div id="uploadStatus" class="status-msg"></div>
+    </div>
+
+    <!-- 4. MANUAL OVERRIDE -->
+    <div class="card">
+      <h2>3. Manual Attendance Override (Technical Issue / Exception)</h2>
+      <div class="row">
+        <input type="text" id="overrideRoll" placeholder="Roll Number (e.g., CE25B087)" />
+        <button class="btn-success" onclick="manualOverride()">Mark Present Manually</button>
+      </div>
+      <div id="overrideStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("sessionDate").valueAsDate = new Date();
+    let currentSessionId = null;
+
+    async function refreshCode() {
+      const res = await fetch("/api/sessions/active-code");
+      if (res.status === 401) {
+        window.location.href = "/admin";
+        return;
+      }
+      const data = await res.json();
+      if (data.active) {
+        currentSessionId = data.session_id;
+        document.getElementById("sessionLabel").innerText = `${data.class_number} • ${data.session_date} (Session #${data.session_id})`;
+        document.getElementById("liveCode").innerText = data.code;
+        document.getElementById("timerText").innerText = `Code refreshes in ${data.seconds_remaining}s`;
+        const exportWrap = document.getElementById("exportWrap");
+        const exportLink = document.getElementById("exportLink");
+        exportWrap.style.display = "block";
+        exportLink.href = `/api/attendance/export/${data.session_id}`;
+        exportLink.download = `attendance_${data.class_number.replace(/\s+/g, "_")}_${data.session_date}.csv`;
+      } else {
+        document.getElementById("sessionLabel").innerText = "Session Status: CLOSED";
+        document.getElementById("liveCode").innerText = "CLOSED";
+        document.getElementById("timerText").innerText = "Click 'Start Live Session' below to generate a code";
+      }
+    }
+
+    async function startSession() {
+      const form = new FormData();
+      form.append("class_number", document.getElementById("classNumber").value);
+      form.append("session_date", document.getElementById("sessionDate").value);
+      const res = await fetch("/api/sessions/start", { method: "POST", body: form });
+      const data = await res.json();
+      if (res.ok) {
+        currentSessionId = data.session_id;
+        document.getElementById("sessionStatus").innerText = `Started ${data.class_number} (${data.session_date})!`;
+        refreshCode();
+      }
+    }
+
+    async function stopSession() {
+      const res = await fetch("/api/sessions/stop", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("sessionStatus").innerText = data.message;
+        refreshCode();
+      }
+    }
+
+    async function uploadRoster() {
+      const fileInput = document.getElementById("csvFile");
+      if (!fileInput.files.length) return alert("Please choose students.csv first.");
+      const form = new FormData();
+      form.append("file", fileInput.files[0]);
+      const res = await fetch("/api/students/upload", { method: "POST", body: form });
+      const data = await res.json();
+      document.getElementById("uploadStatus").innerText = data.message || data.detail;
+    }
+
+    async function manualOverride() {
+      const roll = document.getElementById("overrideRoll").value.trim();
+      if (!roll) return alert("Please enter a roll number first.");
+      const form = new FormData();
+      form.append("roll_number", roll);
+      if (currentSessionId) form.append("session_id", currentSessionId);
+
+      const res = await fetch("/api/attendance/manual-override", { method: "POST", body: form });
+      const data = await res.json();
+      const statusEl = document.getElementById("overrideStatus");
+      statusEl.style.color = res.ok ? "#16a34a" : "#dc2626";
+      statusEl.innerText = data.message || data.detail;
+      if (res.ok) document.getElementById("overrideRoll").value = "";
+    }
+
+    refreshCode();
+    setInterval(refreshCode, 1000);
+  </script>
+</body>
+</html>

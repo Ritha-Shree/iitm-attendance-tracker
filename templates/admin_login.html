@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instructor Login • IITM Attendance</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+    .card { background: #fff; width: 100%; max-width: 380px; border-radius: 14px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; color: #0f172a; text-align: center; }
+    p { margin: 0 0 22px; color: #64748b; font-size: 0.9rem; text-align: center; }
+    label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; color: #334155; }
+    input { width: 100%; box-sizing: border-box; padding: 11px 12px; margin-bottom: 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    input:focus { outline: none; border-color: #2563eb; }
+    .btn { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .err { background: #fee2e2; color: #991b1b; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-bottom: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Instructor Portal</h1>
+    <p>Sign in to manage class sessions &amp; projector codes</p>
+
+    {% if error %}
+      <div class="err">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/admin/login">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Enter admin username" required />
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter admin password" required />
+
+      <button type="submit" class="btn">Sign In</button>
+    </form>
+  </div>
+</body>
+</html>
