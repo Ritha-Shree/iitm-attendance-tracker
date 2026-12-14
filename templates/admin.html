@@ -26,11 +26,30 @@
     .btn-secondary { background: #475569; color: #fff; text-decoration: none; display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 600; }
     .btn-logout { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; text-decoration: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
     .btn-logout:hover { background: #fecaca; }
+
+    /* Projector Box with Side-by-Side Code & QR */
     .projector-box {
-      text-align: center; background: #0f172a; color: #fff; padding: 32px 20px; border-radius: 12px;
+      background: #0f172a; color: #fff; padding: 28px 24px; border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap;
     }
-    .live-code { font-size: 4.5rem; font-weight: 800; letter-spacing: 10px; color: #38bdf8; margin: 12px 0; font-family: monospace; }
-    .timer { font-size: 1.1rem; color: #cbd5e1; }
+    .projector-code-side {
+      flex: 1 1 320px; text-align: center;
+    }
+    .live-code { font-size: 4.2rem; font-weight: 800; letter-spacing: 10px; color: #38bdf8; margin: 12px 0; font-family: monospace; }
+    .timer { font-size: 1.05rem; color: #cbd5e1; }
+
+    .projector-qr-side {
+      flex: 0 0 auto; margin: 0 auto; text-align: center;
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px 18px;
+    }
+    .qr-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; margin-bottom: 10px; letter-spacing: 0.3px; }
+    .qr-frame {
+      display: inline-block; background: #ffffff; padding: 10px; border-radius: 8px;
+    }
+    .qr-caption { font-size: 0.78rem; color: #94a3b8; margin-top: 8px; max-width: 190px; word-break: break-all; }
+    .qr-caption a { color: #38bdf8; text-decoration: none; }
+    .qr-caption a:hover { text-decoration: underline; }
+
     .status-msg { margin-top: 10px; font-weight: 600; color: #16a34a; }
   </style>
 </head>
@@ -44,11 +63,21 @@
       <a href="/admin/logout" class="btn-logout">Sign Out</a>
     </div>
 
-    <!-- 1. LIVE PROJECTOR CODE -->
+    <!-- 1. LIVE PROJECTOR CODE + STUDENT QR CODE -->
     <div class="projector-box">
-      <div id="sessionLabel" style="font-size:1.1rem; color:#94a3b8;">Checking active session...</div>
-      <div id="liveCode" class="live-code">------</div>
-      <div id="timerText" class="timer">Start a class session below to project code</div>
+      <div class="projector-code-side">
+        <div id="sessionLabel" style="font-size:1.1rem; color:#94a3b8;">Checking active session...</div>
+        <div id="liveCode" class="live-code">------</div>
+        <div id="timerText" class="timer">Start a class session below to project code</div>
+      </div>
+
+      <div class="projector-qr-side">
+        <div class="qr-title">Scan to Open Student Portal</div>
+        <div id="studentQrCode" class="qr-frame"></div>
+        <div class="qr-caption">
+          <a id="studentPortalLink" href="{{ student_url | default('/') }}" target="_blank">{{ student_url | default('/') }}</a>
+        </div>
+      </div>
     </div>
 
     <!-- 2. START / STOP CLASS SESSION -->
@@ -87,7 +116,24 @@
     </div>
   </div>
 
+  <!-- QR Code Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <script>
+    // Render Student Portal QR Code (falls back to window.location.origin if opened directly)
+    const studentPortalUrl = "{{ student_url | default('') }}" || (window.location.origin + "/");
+    document.getElementById("studentPortalLink").href = studentPortalUrl;
+    document.getElementById("studentPortalLink").innerText = studentPortalUrl;
+
+    new QRCode(document.getElementById("studentQrCode"), {
+      text: studentPortalUrl,
+      width: 160,
+      height: 160,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
     document.getElementById("sessionDate").valueAsDate = new Date();
     let currentSessionId = null;
 

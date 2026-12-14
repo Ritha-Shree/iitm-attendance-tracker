@@ -25,6 +25,9 @@ init_db()
 
 templates = Jinja2Templates(directory="templates")
 
+# UPDATED: Allow both student smail and alumni Google Workspace domains
+ALLOWED_DOMAINS = ("@smail.iitm.ac.in", "@alumni.iitm.ac.in")
+
 # --- ADMIN SESSION DEPENDENCY ---
 def verify_admin(request: Request):
     if not request.session.get("is_admin"):
@@ -54,7 +57,8 @@ def get_totp(secret_seed: str) -> pyotp.TOTP:
 @app.get("/login")
 async def login(request: Request):
     redirect_uri = request.url_for("auth_callback")
-    return await oauth.google.authorize_redirect(request, redirect_uri, hd="smail.iitm.ac.in")
+    # UPDATED: Removed hd="smail.iitm.ac.in" so @alumni.iitm.ac.in can also authenticate
+    return await oauth.google.authorize_redirect(request, redirect_uri)
 
 @app.get("/auth/callback")
 async def auth_callback(request: Request):
@@ -62,10 +66,11 @@ async def auth_callback(request: Request):
     user_info = token.get("userinfo")
     email = user_info.get("email", "").lower()
 
-    if not email.endswith("@smail.iitm.ac.in"):
+    # UPDATED: Enforce both @smail.iitm.ac.in and @alumni.iitm.ac.in
+    if not email.endswith(ALLOWED_DOMAINS):
         raise HTTPException(
             status_code=403,
-            detail="Access denied: Please sign in using your official @smail.iitm.ac.in account.",
+            detail="Access denied: Please sign in using your official @smail.iitm.ac.in or @alumni.iitm.ac.in account.",
         )
 
     roll_number = email.split("@")[0].upper()
@@ -88,7 +93,13 @@ def admin_page(request: Request):
         return templates.TemplateResponse(
             request=request, name="admin_login.html", context={"error": None}
         )
-    return templates.TemplateResponse(request=request, name="admin.html")
+    # NEW: Pass live student portal URL to admin.html for QR code generation
+    student_url = str(request.base_url).rstrip("/") + "/"
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={"student_url": student_url},
+    )
 
 @app.post("/admin/login", response_class=HTMLResponse)
 def admin_login(request: Request, username: str = Form(...), password: str = Form(...)):
@@ -221,7 +232,10 @@ def get_active_code(_: bool = Depends(verify_admin)):
 def mark_attendance(request: Request, code: str = Form(...)):
     user = request.session.get("user")
     if not user:
-        raise HTTPException(status_code=401, detail="Please sign in with your @smail.iitm.ac.in account first.")
+        raise HTTPException(
+            status_code=401,
+            detail="Please sign in with your @smail.iitm.ac.in or @alumni.iitm.ac.in account first.",
+        )
 
     roll = user["roll_number"]
     smail = user["email"]
