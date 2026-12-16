@@ -50,6 +50,8 @@
     .qr-caption a { color: #38bdf8; text-decoration: none; }
     .qr-caption a:hover { text-decoration: underline; }
 
+    .csv-help { margin: 0 0 12px; font-size: 0.9rem; color: #475569; line-height: 1.55; }
+    .csv-help code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #0f172a; font-family: monospace; }
     .status-msg { margin-top: 10px; font-weight: 600; color: #16a34a; }
   </style>
 </head>
@@ -98,9 +100,14 @@
     <!-- 3. UPLOAD STUDENT ROSTER -->
     <div class="card">
       <h2>2. Upload Student Roster (CSV)</h2>
+      <p class="csv-help">
+        Required column headers: <code>roll_number,full_name,smail_id</code><br />
+        Example row: <code>CE25B087,Ritha Shree M,ce25b087@smail.iitm.ac.in</code>
+      </p>
       <div class="row">
         <input type="file" id="csvFile" accept=".csv" />
         <button class="btn-primary" onclick="uploadRoster()">Upload CSV</button>
+        <button type="button" class="btn-secondary" onclick="downloadSampleCsv()">Download Sample CSV</button>
       </div>
       <div id="uploadStatus" class="status-msg"></div>
     </div>
@@ -181,6 +188,17 @@
         document.getElementById("sessionStatus").innerText = data.message;
         refreshCode();
       }
+    }
+
+    function downloadSampleCsv() {
+      const csvContent = "roll_number,full_name,smail_id\nCE25B087,Ritha Shree M,ce25b087@smail.iitm.ac.in\nSRIGOP67,Prof. Srinivasa,srigop67@alumni.iitm.ac.in\n";
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sample_students.csv";
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function uploadRoster() {
