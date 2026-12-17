@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Student Attendance Portal</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #eef2f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
-    .card { background: #fff; width: 100%; max-width: 420px; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #eef2f6; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+    .card { background: #fff; width: 100%; max-width: 420px; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; box-sizing: border-box; }
     h1 { margin: 0 0 8px; font-size: 1.4rem; color: #0f172a; }
     p { margin: 0 0 20px; color: #64748b; font-size: 0.92rem; }
     .user-badge { background: #f1f5f9; padding: 10px 14px; border-radius: 8px; margin-bottom: 18px; font-size: 0.9rem; color: #1e293b; }
@@ -19,6 +19,8 @@
     .alert { margin-top: 16px; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 0.92rem; display: none; text-align: left; }
     .alert-ok { background: #dcfce7; color: #166534; display: block; }
     .alert-err { background: #fee2e2; color: #991b1b; display: block; }
+    .dev-credit { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 0.8rem; color: #64748b; }
+    .dev-credit strong { color: #334155; }
   </style>
 </head>
 <body>
@@ -43,6 +45,10 @@
       <p>Sign in with your official <strong>@smail.iitm.ac.in</strong> Google account to verify your identity.</p>
       <a href="/login" class="btn">Sign in with IITM Smail</a>
     {% endif %}
+
+    <footer class="dev-credit">
+      Developed by <strong>Ritha Shree (CE25B087)</strong>
+    </footer>
   </div>
 
   <script>
